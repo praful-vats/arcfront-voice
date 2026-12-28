@@ -1,0 +1,49 @@
+{
+  "family": "arcfront-voice",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/arcfront-voice-exec",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/arcfront-voice-task",
+  "containerDefinitions": [
+    {
+      "name": "api",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/arcfront-voice:0.3.0",
+      "essential": true,
+      "portMappings": [{ "containerPort": 8000, "protocol": "tcp" }],
+      "environment": [
+        { "name": "ARCFRONT_PUBLIC_BASE_URL", "value": "https://pilot.YOUR-DOMAIN.example" },
+        { "name": "ARCFRONT_PRACTICES_DIR", "value": "examples/practices" },
+        { "name": "GOOGLE_CLOUD_PROJECT", "value": "YOUR_GCP_PROJECT" },
+        { "name": "GOOGLE_CLOUD_LOCATION", "value": "us-central1" },
+        { "name": "GEMINI_MODEL", "value": "gemini-3.5-flash-lite" }
+      ],
+      "secrets": [
+        { "name": "ARCFRONT_DATABASE_URL", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/database-url" },
+        { "name": "ARCFRONT_ENCRYPTION_KEY", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/encryption-key" },
+        { "name": "ARCFRONT_PHONE_HASH_SECRET", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/phone-hash-secret" },
+        { "name": "ARCFRONT_ADMIN_TOKEN", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/admin-token" },
+        { "name": "ARCFRONT_STREAM_SECRET", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/stream-secret" },
+        { "name": "TWILIO_ACCOUNT_SID", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/twilio-account-sid" },
+        { "name": "TWILIO_AUTH_TOKEN", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/twilio-auth-token" },
+        { "name": "ELEVENLABS_API_KEY", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/elevenlabs-api-key" },
+        { "name": "ELEVENLABS_VOICE_ID", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT_ID:secret:arcfront/elevenlabs-voice-id" }
+      ],
+      "healthCheck": {
+        "command": ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)\""],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/arcfront-voice",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "api"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>arcfront-voice console</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f7f9;color:#1d232b}
+header{background:#1d3557;color:#fff;padding:14px 22px}
+main{padding:18px 22px;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+section{background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 2px #0001}
+h2{font-size:15px;margin:0 0 10px}
+input,button{font:inherit;padding:6px 9px;border-radius:6px;border:1px solid #bbb}
+button{background:#1d3557;color:#fff;border:0;cursor:pointer}
+pre{background:#0f1720;color:#d5e3f0;padding:10px;border-radius:6px;overflow:auto;max-height:260px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #eee;padding:5px;text-align:left}
+.ok{color:#117a3d;font-weight:600}.bad{color:#b42318;font-weight:600}
+</style></head>
+<body>
+<header><strong>arcfront-voice</strong> &middot; practice console</header>
+<main>
+<section style="grid-column:1/-1">
+<h2>Admin token</h2>
+<input id="tok" type="password" size="40" placeholder="ARCFRONT_ADMIN_TOKEN">
+<button onclick="saveTok()">Save for this tab</button>
+<span id="authmsg"></span>
+</section>
+<section>
+<h2>Run a synthetic call</h2>
+<input id="pid" value="dental-sf-001" size="22">
+<button onclick="simulate()">Simulate</button>
+<pre id="simout">Enter a practice id and run a call.</pre>
+</section>
+<section>
+<h2>Staff queue (open)</h2>
+<button onclick="loadQueue()">Refresh</button>
+<div id="queue"></div>
+</section>
+<section style="grid-column:1/-1">
+<h2>Recent calls</h2>
+<button onclick="loadCalls()">Refresh</button>
+<div id="calls"></div>
+</section>
+</main>
+<script>
+let tok = sessionStorage.getItem('tok') || '';
+document.getElementById('tok').value = tok;
+function saveTok(){ tok = document.getElementById('tok').value; sessionStorage.setItem('tok', tok);
+  document.getElementById('authmsg').textContent = 'saved'; }
+async function api(path, opts={}){
+  const r = await fetch(path, {...opts, headers:{'Authorization':'Bearer '+tok, ...(opts.headers||{})}});
+  if(!r.ok) throw new Error(r.status+' '+(await r.text()));
+  return r.json();
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function simulate(){
+  const out = document.getElementById('simout'); out.textContent = 'running...';
+  try { const d = await api('/api/simulate/'+encodeURIComponent(document.getElementById('pid').value), {method:'POST'});
+    out.textContent = JSON.stringify(d, null, 2); loadQueue(); loadCalls(); }
+  catch(e){ out.textContent = e.message; }
+}
+async function loadQueue(){
+  const el = document.getElementById('queue');
+  try { const items = await api('/api/queue');
+    el.innerHTML = items.length ? '<table><tr><th>#</th><th>Kind</th><th>Slots</th><th></th></tr>' +
+      items.map(i=>`<tr><td>${i.id}</td><td>${esc(i.kind)}</td><td>${esc(JSON.stringify(i.slots))}</td>
+      <td><button onclick="resolve(${i.id})">Done</button></td></tr>`).join('') + '</table>' : 'Nothing open.';
+  } catch(e){ el.textContent = e.message; }
+}
+async function resolve(id){ await api('/api/queue/'+id+'/resolve', {method:'POST'}); loadQueue(); }
+async function loadCalls(){
+  const el = document.getElementById('calls');
+  try { const calls = await api('/api/calls');
+    el.innerHTML = '<table><tr><th>Started</th><th>Practice</th><th>Direction</th><th>State</th></tr>' +
+      calls.map(c=>`<tr><td>${esc(c.started_at)}</td><td>${esc(c.practice_id)}</td><td>${esc(c.direction)}</td>
+      <td class="${c.state==='booked'||c.state==='ended'?'ok':'bad'}">${esc(c.state)}</td></tr>`).join('') + '</table>';
+  } catch(e){ el.textContent = e.message; }
+}
+loadQueue(); loadCalls();
+</script></body></html>
