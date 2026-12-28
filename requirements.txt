@@ -1,0 +1,11 @@
+# Core (needed to run the simulation + eval harness locally)
+pydantic>=2.5,<3
+pyyaml>=6.0
+
+# Production voice stack — install with: pip install -e ".[prod]"
+# pipecat-ai[deepgram,cartesia,openai]>=0.0.40
+# livekit>=0.15
+# livekit-agents>=0.8
+# deepgram-sdk>=3
+# opentelemetry-sdk>=1.20
+# opentelemetry-exporter-otlp>=1.20

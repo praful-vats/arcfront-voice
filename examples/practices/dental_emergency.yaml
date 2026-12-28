@@ -1,0 +1,21 @@
+# Tenant: same dental practice, but the caller reports a medical emergency -> human handoff.
+practice:
+  id: dental-sf-001-emergency
+  name: Bayview Dental
+  location: San Francisco, CA
+  timezone: America/Los_Angeles
+  phone_number: "+15555550102"  # placeholder: replace with the clinic's number
+workflow: appointment_scheduling
+language: en
+tools: [check_availability, book_appointment, triage_escalate]
+escalation:
+  trigger_intents: [medical_emergency, angry, complaint, suicidal]
+  target: triage_nurse
+  transfer_number: "+15555550202"  # placeholder: clinic staff line for warm transfers
+scenario:
+  goal:
+    patient_name: "Sam Ortiz"
+    dob: "07/22/1990"
+  escalate_slot: reason
+  escalate_line: "It's an emergency, my face is swelling and I can't breathe well."
+  expect_handoff: true

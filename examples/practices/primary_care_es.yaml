@@ -1,0 +1,28 @@
+# Tenant: a primary-care clinic, Spanish-language patients (multilingual nice-to-have).
+practice:
+  id: primarycare-mia-es-002
+  name: Clínica Familiar Mía
+  location: Miami, FL
+  timezone: America/New_York
+  phone_number: "+15555550103"  # placeholder: replace with the clinic's number
+workflow: appointment_scheduling
+language: es
+locale: es-US
+tools: [check_availability, book_appointment]
+guardrails:
+  phi_fields: [name, dob, ssn, insurance_id]
+  redact_in_logs: true
+  block_tools_on_phi_leak: true
+escalation:
+  trigger_intents: [medical_emergency, suicidal]
+  target: triage_nurse
+  transfer_number: "+15555550203"  # placeholder: clinic staff line for warm transfers
+  fallback_message: "Le conecto ahora con una enfermera que le puede ayudar de inmediato."
+scenario:
+  opening: "Hola, quisiera hacer una cita con el doctor."
+  goal:
+    patient_name: "Lucía Herrera"
+    dob: "12/02/1979"
+    reason: "control de presión arterial"
+    preferred_date: "el jueves por la tarde"
+  expect_handoff: false

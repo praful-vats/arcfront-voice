@@ -1,0 +1,30 @@
+# Tenant: a dental practice, English, appointment scheduling with a barge-in scenario.
+practice:
+  id: dental-sf-001
+  name: Bayview Dental
+  location: San Francisco, CA
+  timezone: America/Los_Angeles
+  phone_number: "+15555550101"  # placeholder: replace with the clinic's number
+workflow: appointment_scheduling
+language: en
+locale: en-US
+tools: [check_availability, book_appointment, triage_escalate]
+guardrails:
+  phi_fields: [name, dob, ssn, insurance_id, address, phone, email]
+  redact_in_logs: true
+  allow_human_handoff: true
+  block_tools_on_phi_leak: true
+escalation:
+  trigger_intents: [medical_emergency, angry, complaint, suicidal]
+  target: triage_nurse
+  transfer_number: "+15555550201"  # placeholder: clinic staff line for warm transfers
+max_turns: 24
+scenario:
+  opening: "Hi, I'd like to book a cleaning."
+  goal:
+    patient_name: "Dana Whitfield"
+    dob: "03/14/1985"
+    reason: "routine cleaning"
+    preferred_date: "next Tuesday morning"
+  barge_in_slot: dob          # caller interrupts while asked for date of birth
+  expect_handoff: false

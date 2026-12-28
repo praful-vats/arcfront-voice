@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arcfront-voice"
+version = "0.1.0"
+description = "Config-driven, multi-tenant voice-agent eval & runtime harness for healthcare (Decision-Arc voice layer for Arcfront)."
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.5,<3",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Production voice stack (not required to run the simulation / eval harness).
+prod = [
+    "pipecat-ai[deepgram,cartesia,openai]>=0.0.40",
+    "livekit>=0.15",
+    "livekit-agents>=0.8",
+    "deepgram-sdk>=3",
+    "opentelemetry-sdk>=1.20",
+    "opentelemetry-exporter-otlp>=1.20",
+]
+dev = ["pytest>=8.0", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+include = ["arcfront_voice*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
