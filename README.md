@@ -67,9 +67,3 @@ Voice Agent      ◄──  │                                             │
 | End-to-end regression gating & measurable improvements | `eval/regression.py` (regression gates) |
 
 **Additional coverage:** synthetic callers + automated voice-eval regression, multilingual (`primary_care_es.yaml`), OpenTelemetry/SigNoz traces, and healthcare/PHI guardrails (redaction + handoff triggers).
-
-## Why this fits Arcfront's stack
-
-Arcfront already owns the **eval methodology** (Decision Arc, AttuneBench emotional intelligence, LEAPBench trajectory scoring) and the **enterprise record** (400+ partners, 50+ PB, 5,000+ RL envs). Extending that same record to live phone calls introduces speech-specific engineering constraints—VAD, endpointing, barge-in recovery, telephony handoffs, and strict latency budgets.
-
-This repository provides a working, testable starting point for that voice capture and evaluation surface using the existing Decision-Arc model ("situation → outcome").
