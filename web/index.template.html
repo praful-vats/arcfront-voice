@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-state="idle" data-queue="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcfront Voice · live call</title>
+<meta name="description" content="Live browser demo of a healthcare voice agent on LiveKit. Speak to it and watch each decision it makes, with the code behind it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/>
+      <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+    </filter>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#call">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="15" r="5.5" fill="currentColor"/><circle cx="16" cy="8" r="4.5" fill="currentColor"/><circle cx="17" cy="17" r="3" fill="currentColor"/></svg>
+    <span>Arcfront Voice</span>
+  </a>
+  <nav class="seg" aria-label="Sections">
+    <a href="#call">Call<sup>01</sup></a>
+    <a href="#code">Code<sup>02</sup></a>
+  </nav>
+</header>
+
+<!-- ========== CALL ========== -->
+<section id="call">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="mono">01 — Live call</span>
+      <span class="mono muted">Demo Dental · synthetic patients</span>
+    </div>
+
+    <div class="console">
+      <!-- left: the call -->
+      <div class="col call-col">
+        <div class="stage">
+          <p class="panel-title"><span>Talk to the desk</span><span>browser call · no phone</span></p>
+          <div class="orb" id="orb" data-state="idle">
+            <canvas id="orbCanvas" aria-hidden="true"></canvas>
+            <div class="orb-face">
+              <div id="stateText" class="orb-state" aria-live="polite">Standby</div>
+              <div id="orbCap" class="orb-cap">Press start to talk to the front desk.</div>
+            </div>
+          </div>
+          <div class="controls">
+            <button id="startBtn">Start call</button>
+            <button id="hangBtn" class="ghost" disabled>End call</button>
+          </div>
+          <div id="status" role="status"></div>
+          <div class="access" id="accessBox">
+            <label for="passcode">Demo passcode</label>
+            <input id="passcode" type="password" autocomplete="off" placeholder="enter QWERTY">
+          </div>
+          <p class="hint">Speak normally. You can interrupt the front desk mid-sentence.</p>
+        </div>
+
+        <div class="panel try-panel">
+          <p class="panel-title"><span>Things to try</span><span>say</span></p>
+          <ul class="try">
+            <li><code>My name is Dana Whitfield</code></li>
+            <li><code>My date of birth is March 14th 1985</code></li>
+            <li><code>I need a routine cleaning next Tuesday</code></li>
+            <li><code>I can't breathe</code> <span class="muted">· safety escalation</span></li>
+          </ul>
+        </div>
+
+      </div>
+
+        <div class="panel conv">
+          <p class="panel-title"><span>Conversation</span><span id="turnCount">0 turns</span></p>
+          <div class="log" id="transcript" aria-live="off"><div class="empty">The conversation appears here. Names and dates are redacted before display.</div></div>
+        </div>
+      <!-- right: what the front desk is thinking, live -->
+      <div class="col">
+        <div class="panel measure">
+          <p class="panel-title"><span>Measurements</span><span>this call</span></p>
+          <div class="metrics">
+            <div class="metric"><div class="k">Fields captured</div><div class="v" id="mSlots">0<small>/4</small></div></div>
+            <div class="metric"><div class="k">Barge-ins</div><div class="v" id="mBarge">0</div></div>
+            <div class="metric"><div class="k">Reply ready</div><div class="v" id="mReply">—<small>ms</small></div></div>
+            <div class="metric"><div class="k">First audio</div><div class="v" id="mAudio">—<small>ms</small></div></div>
+            <div class="metric"><div class="k">PHI redactions</div><div class="v" id="mPhi">0</div></div>
+            <div class="metric"><div class="k">Model calls</div><div class="v" id="mModel">0</div></div>
+          </div>
+        </div>
+
+        <div class="panel think">
+          <p class="panel-title"><span>What it's thinking</span><span id="sessionInfo"></span></p>
+          <div class="log timeline" id="decisions"><div class="empty">I'll show my reasoning here as we talk, one step at a time.</div></div>
+          <div class="export"><button id="exportBtn" class="ghost" disabled>Download trace (.jsonl)</button></div>
+        </div>
+        <div class="panel pipe">
+          <p class="panel-title"><span>Pipeline</span><span>live</span></p>
+          <ol class="stages" id="stages">
+            <li data-stage="vad"><span class="dot"></span><span>Voice activity<small>Silero VAD · when the caller starts and stops</small></span><span class="ms" data-ms></span></li>
+            <li data-stage="stt"><span class="dot"></span><span>Speech to text<small>ElevenLabs realtime transcription</small></span><span class="ms" data-ms></span></li>
+            <li data-stage="extract"><span class="dot"></span><span>Field extraction<small>Gemini fills requested fields only</small></span><span class="ms" data-ms></span></li>
+            <li data-stage="policy"><span class="dot"></span><span>Scripted policy<small>Deterministic flow picks the next question</small></span><span class="ms" data-ms></span></li>
+            <li data-stage="guard"><span class="dot"></span><span>Guardrails<small>PHI redaction · safety keywords · minimum necessary</small></span><span class="ms" data-ms></span></li>
+            <li data-stage="tts"><span class="dot"></span><span>Text to speech<small>ElevenLabs voice · barge-in stops playback</small></span><span class="ms" data-ms></span></li>
+          </ol>
+        </div>
+        <div class="panel label-card queue-card">
+          <div class="label-head">
+            <span class="mono big">Staff queue</span>
+            <span class="mono red" id="queueNo">No. ——</span>
+          </div>
+          <dl id="queueFields"></dl>
+          <p class="withheld" id="queueWithheld">No request yet. This card fills when the caller asks for an appointment or needs triage.</p>
+        </div>
+      </div>
+    </div>
+
+    <details class="dev">
+      <summary>Developer: connect with a token directly</summary>
+      <div class="access" style="margin-top:14px">
+        <label for="manualUrl">LiveKit URL</label>
+        <input id="manualUrl" placeholder="wss://your-project.livekit.cloud">
+        <label for="manualToken">Token</label>
+        <input id="manualToken" placeholder="eyJ...">
+        <div style="margin-top:12px"><button id="manualBtn" class="ghost">Connect with token</button></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ========== CODE ========== -->
+<section id="code">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="mono">02 — The code</span>
+      <span class="mono muted">excerpts from the repository</span>
+    </div>
+    <h2 class="title">Behind the desk</h2>
+    <p class="sub">These excerpts are read from the source files when the page is built, so they match the current backend.</p>
+
+    <div class="code-grid">
+      <div class="panel code-card">
+        <p class="panel-title"><span>Passcode-gated token service</span><span>arcfront_voice/service/app.py</span></p>
+        <p>Issues a short-lived LiveKit room token only after the passcode matches. Rate-limited per client address. Returns 503 when unconfigured.</p>
+        <pre><code>{{SNIP:token}}</code></pre>
+      </div>
+
+      <div class="panel code-card">
+        <p class="panel-title"><span>Decision trace</span><span>arcfront_voice/runtime/live_session.py</span></p>
+        <p>Each decision carries a plain-language reason. The trace records field names only, never values, so the live view cannot leak patient data.</p>
+        <pre><code>{{SNIP:trace}}</code></pre>
+      </div>
+
+      <div class="panel code-card">
+        <p class="panel-title"><span>Agent worker publishing to the browser</span><span>arcfront_voice/livekit_agent/worker.py</span></p>
+        <p>The LiveKit agent streams decisions, transcripts, states, and latency to the page on the <code>arcfront.trace</code> data topic while the call runs.</p>
+        <pre><code>{{SNIP:worker}}</code></pre>
+      </div>
+
+      <div class="panel code-card">
+        <p class="panel-title"><span>A test for the trace</span><span>tests/test_live.py</span></p>
+        <p>Tests run without network or paid APIs. Providers are stubbed at the edges, so the call logic runs as written.</p>
+        <pre><code>{{SNIP:test}}</code></pre>
+      </div>
+    </div>
+
+    <ul class="stack">
+      <li>LiveKit Agents</li><li>ElevenLabs STT · TTS</li><li>Silero VAD</li><li>Gemini extraction</li><li>FastAPI</li><li>Python 3.11+</li><li>pytest</li><li>GitHub Pages</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-grid mono">
+    <span>ARCFRONT VOICE</span>
+    <span>SKETCHBOOK · FRONT DESK</span>
+    <span>Synthetic data only · a demonstration, not a medical device</span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
