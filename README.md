@@ -5,7 +5,7 @@
 
 Arcfront captures **"every turn on the path from situation to outcome"** (Decision Arc Data) from real enterprise work and turns it into RL environments and evals. Today that record is **text / workflow based** — AttuneBench and LEAPBench are built on written multi-turn conversations.
 
-`arcfront-voice` is the **voice capture + eval layer** that extends the same model to real-time speech, which is exactly the surface the Voice AI Infrastructure role is hired to own.
+`arcfront-voice` is the **voice capture + eval layer** that extends the same model to real-time speech—covering turn detection, interruption handling, telephony orchestration, and per-stage latency observability.
 
 This repo is a working, config-driven, multi-tenant harness that:
 
@@ -53,9 +53,9 @@ Voice Agent      ◄──  │                                             │
 - `arcfront_voice/observability/tracing.py` — OTel spans + latency breakdown.
 - `arcfront_voice/telephony/connector.py` — SIP/transfer/voicemail-detection abstraction.
 
-## How this maps to the Arcfront Voice AI JD
+## Scope & implementation map
 
-| JD "What You'll Do" | Where it lives in this repo |
+| Capability | Where it lives in this repo |
 | :--- | :--- |
 | Build voice agents w/ LiveKit, Pipecat | `runtime/pipeline_pipecat.py` (adapter) + `runtime/agent.py` |
 | Optimize latency, turn-detection, barge-in, interruptions | `observability/tracing.py` (per-stage ms) + `ConversationEngine` barge-in handling |
@@ -64,12 +64,12 @@ Voice Agent      ◄──  │                                             │
 | LLM tool calls, state, guardrails, fallbacks, human handoff | `runtime/tools.py`, `runtime/guardrails.py`, `runtime/handoff.py` |
 | Production reliability & observability | `observability/tracing.py`, `eval/scorecard.py` |
 | Experiment with emerging voice tech | swappable `VoicePipeline` / `PatientPersona` interfaces |
-| Own workstreams end-to-end, ship measurable improvements | `eval/regression.py` (regression gates) |
+| End-to-end regression gating & measurable improvements | `eval/regression.py` (regression gates) |
 
-**Nice-to-haves covered:** synthetic callers + automated voice-eval regression, multilingual (`primary_care_es.yaml`), OpenTelemetry/SigNoz traces, healthcare/PHI guardrails (redaction + handoff triggers).
+**Additional coverage:** synthetic callers + automated voice-eval regression, multilingual (`primary_care_es.yaml`), OpenTelemetry/SigNoz traces, and healthcare/PHI guardrails (redaction + handoff triggers).
 
-## Why this is the right initiative
+## Why this fits Arcfront's stack
 
-Arcfront already owns the **eval methodology** (Decision Arc, AttuneBench emotional intelligence, LEAPBench trajectory scoring) and the **enterprise record** (400+ partners, 50+ PB, 5,000+ RL envs). What's missing from the public stack is the **voice surface** the job is literally about.
+Arcfront already owns the **eval methodology** (Decision Arc, AttuneBench emotional intelligence, LEAPBench trajectory scoring) and the **enterprise record** (400+ partners, 50+ PB, 5,000+ RL envs). Extending that same record to live phone calls introduces speech-specific engineering constraints—VAD, endpointing, barge-in recovery, telephony handoffs, and strict latency budgets.
 
-This SDK drops the voice capture + eval layer onto their existing model — using their own language ("Decision Arc", "situation → outcome") — which signals you already think like the team you're interviewing with.
+This repository provides a working, testable starting point for that voice capture and evaluation surface using the existing Decision-Arc model ("situation → outcome").
